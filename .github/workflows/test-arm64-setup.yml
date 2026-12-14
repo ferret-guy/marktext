@@ -1,0 +1,34 @@
+name: Build ARM64 test installer
+on:
+  push:
+    branches: [test/arm64-setup-b829f8c]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: git config --global core.longpaths true
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+      - run: pnpm tsx scripts/postinstall.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          npm_config_user_agent: pnpm
+      - run: pnpm run build:win:arm64
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: marktext-arm64-test
+          path: dist/*arm64*setup.exe
+          if-no-files-found: error
+          retention-days: 7
